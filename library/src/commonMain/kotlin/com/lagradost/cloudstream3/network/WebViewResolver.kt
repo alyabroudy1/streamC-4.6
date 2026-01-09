@@ -26,6 +26,7 @@ expect class WebViewResolver(
     companion object {
         val DEFAULT_TIMEOUT: Long
         var webViewUserAgent: String?
+        fun getWebViewUserAgent(): String?
     }
 
     /**

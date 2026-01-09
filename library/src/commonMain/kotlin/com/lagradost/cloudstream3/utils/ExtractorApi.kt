@@ -111,6 +111,7 @@ import com.lagradost.cloudstream3.extractors.HubCloud
 import com.lagradost.cloudstream3.extractors.Hxfile
 import com.lagradost.cloudstream3.extractors.InternetArchive
 import com.lagradost.cloudstream3.extractors.JWPlayer
+import com.lagradost.cloudstream3.extractors.FaselHDPlayerExtractor
 import com.lagradost.cloudstream3.extractors.Jawcloud
 import com.lagradost.cloudstream3.extractors.Jeniusplay
 import com.lagradost.cloudstream3.extractors.Jodwish
@@ -864,7 +865,7 @@ suspend fun loadExtractor(
     // Iterate in reverse order so the new registered ExtractorApi takes priority
     for (index in extractorApis.lastIndex downTo 0) {
         val extractor = extractorApis[index]
-        if (compareUrl.startsWith(extractor.mainUrl.replace(schemaStripRegex, ""))) {
+        if (extractor.canExtract(currentUrl)) {
             try {
                 extractor.getUrl(currentUrl, referer, subtitleCallback, callback)
             } catch (e: Exception) {
@@ -1071,6 +1072,7 @@ val extractorApis: MutableList<ExtractorApi> = arrayListOf(
     Aico(),
 
     JWPlayer(),
+    FaselHDPlayerExtractor(),
     Meownime(),
     DesuArcg(),
     DesuOdchan(),
@@ -1359,5 +1361,9 @@ abstract class ExtractorApi {
 
     open fun getExtractorUrl(id: String): String {
         return id
+    }
+
+    open fun canExtract(url: String): Boolean {
+        return url.startsWith(mainUrl)
     }
 }

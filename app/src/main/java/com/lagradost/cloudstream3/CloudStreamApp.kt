@@ -81,6 +81,9 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
             exceptionHandler = it
             Thread.setDefaultUncaughtExceptionHandler(it)
         }
+
+        // Install WebView URL filter to prevent crashes from non-HTTP URLs
+        com.lagradost.cloudstream3.network.WebViewUrlFilter.install()
     }
 
     override fun attachBaseContext(base: Context?) {

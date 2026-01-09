@@ -49,8 +49,16 @@ actual class WebViewResolver actual constructor(
         actual val DEFAULT_TIMEOUT = 60_000L
         private const val TAG = "WebViewResolver"
 
+        /**
+         * Optional URL filter hook. Called for each URL the WebView tries to load.
+         * @param interceptedUrl The URL being requested by the WebView
+         * @param pageUrl The original page URL (provider domain context)
+         * @return true to allow the URL, false to skip/block it
+         */
+        var urlFilter: ((interceptedUrl: String, pageUrl: String) -> Boolean)? = null
+
         @JvmName("getWebViewUserAgent1")
-        fun getWebViewUserAgent(): String? {
+        actual fun getWebViewUserAgent(): String? {
             return webViewUserAgent ?: (getContext() as? Context)?.let { ctx ->
                 runBlocking {
                     mainWork {
@@ -151,11 +159,25 @@ actual class WebViewResolver actual constructor(
                         val webViewUrl = request.url.toString()
                         Log.i(TAG, "Loading WebView URL: $webViewUrl")
 
+                        // Apply URL filter if configured (e.g., to block intent://, data://, etc.)
+                        if (urlFilter?.invoke(webViewUrl, url) == false) {
+                            Log.d(TAG, "URL filtered: $webViewUrl")
+                            return@runBlocking null
+                        }
+
                         if (script != null) {
                             val handler = Handler(Looper.getMainLooper())
                             handler.post {
-                                view.evaluateJavascript(script)
-                                { scriptCallback?.invoke(it) }
+                                try {
+                                    // Check if the view is still valid before calling evaluateJavascript
+                                    // This prevents "Application attempted to call on a destroyed WebView"
+                                    if (view.windowToken != null) {
+                                        view.evaluateJavascript(script)
+                                        { scriptCallback?.invoke(it) }
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Error evaluating JS: ${e.message}")
+                                }
                             }
                         }
 
